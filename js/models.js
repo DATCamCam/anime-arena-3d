@@ -2993,7 +2993,7 @@ class CharacterModelFactory {
     torso.add(f1CollarGrp);
     extra.gilForm1Collar = f1CollarGrp;
 
-    // Helper: Vertex-sculpted plump golden shoulder dome (40% shorter & softer rounded crest!)
+    // Helper: Vertex-sculpted sweeping sharp golden shoulder crest
     const createPauldronLeafGeo = (sideDir, radX, radY, radZ, archOut) => {
       const geo = new THREE.SphereGeometry(1, 28, 22);
       const pos = geo.attributes.position;
@@ -3002,10 +3002,10 @@ class CharacterModelFactory {
         let vy = pos.getY(i);
         let vz = pos.getZ(i);
 
-        // 40% LESS POINTY & SHORTER: Plump smooth rounded golden shoulder dome!
+        // Sharper tapering crest (tip ~0.39 vs v18 ~0.80) for a regal pointed silhouette
         let taper = 1.0;
         if (vy > 0) {
-          taper = Math.pow(Math.max(0.28, 1.0 - vy * 0.46), 0.36);
+          taper = Math.pow(Math.max(0.08, 1.0 - vy * 0.80), 0.58);
         } else {
           taper = 1.0 - Math.pow(Math.abs(vy), 2.1) * 0.24;
         }
@@ -3049,6 +3049,198 @@ class CharacterModelFactory {
       shininess: 115
     });
 
+    // 3c. FORM 1 ONLY: 3D RAISED / EMBOSSED FRONT & BACK ARMOR matching the printed torso textures!
+    // Exact canvas (u, v) in 512x512 -> torso-local (x, y) for BoxGeometry(1.04, 1.06, 0.52) centered at y=0.53
+    const f1TorsoArmorGrp = new THREE.Group();
+    const uvToX = (u) => (u / 512 - 0.5) * 1.04;
+    const uvToY = (v) => (1 - v / 512) * 1.06;
+    const inkRimMat = new THREE.MeshBasicMaterial({ color: 0x07090f });
+    const darkNavyMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      roughness: 0.62,
+      metalness: 0.25
+    });
+    const cordBlueMat = new THREE.MeshStandardMaterial({
+      color: 0x16294a,
+      emissive: 0x0c1933,
+      emissiveIntensity: 0.25,
+      roughness: 0.48,
+      metalness: 0.35
+    });
+
+    // --- FRONT EMBOSSED ARMOR (z = +0.26) ---
+    // (a) Subtle raised dark-navy V-neck undersuit cutout + beveled golden V-collar rails
+    const vNeckShape = new THREE.Shape();
+    vNeckShape.moveTo(uvToX(126), uvToY(0));
+    vNeckShape.lineTo(uvToX(386), uvToY(0));
+    vNeckShape.lineTo(uvToX(320), uvToY(114));
+    vNeckShape.lineTo(uvToX(192), uvToY(114));
+    vNeckShape.closePath();
+    const vNeckMesh = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(vNeckShape, { depth: 0.012, bevelEnabled: false }),
+      darkNavyMat
+    );
+    vNeckMesh.position.z = 0.256;
+    f1TorsoArmorGrp.add(vNeckMesh);
+
+    const makeRail = (u1, v1, u2, v2, r, z, mat) => {
+      const a = new THREE.Vector3(uvToX(u1), uvToY(v1), z);
+      const b = new THREE.Vector3(uvToX(u2), uvToY(v2), z);
+      const curve = new THREE.LineCurve3(a, b);
+      return new THREE.Mesh(new THREE.TubeGeometry(curve, 6, r, 8, false), mat);
+    };
+    // Crisp beveled golden V-collar rails framing the dark-navy chest cutout
+    f1TorsoArmorGrp.add(
+      makeRail(126, 2, 256, 152, 0.026, 0.284, pauldronGoldRim),
+      makeRail(386, 2, 256, 152, 0.026, 0.284, pauldronGoldRim),
+      makeRail(126, 2, 256, 152, 0.032, 0.274, inkRimMat),
+      makeRail(386, 2, 256, 152, 0.032, 0.274, inkRimMat)
+    );
+
+    // (b) Twin sculpted domed golden PECTORAL PLATES (u=136 & 376, v=140, rx=114, ry=84)
+    [136, 376].forEach((pu) => {
+      const px = uvToX(pu);
+      const py = uvToY(140);
+      const rx = (114 / 512) * 1.04;
+      const ry = (84 / 512) * 1.06;
+
+      // Thin dark-ink base contour rim
+      const pecRim = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 14), inkRimMat);
+      pecRim.scale.set(rx * 1.03, ry * 1.03, 0.032);
+      pecRim.position.set(px, py, 0.254);
+      f1TorsoArmorGrp.add(pecRim);
+
+      // Raised gleaming sculpted golden pectoral dome
+      const pecPlate = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), pauldronGoldMain);
+      pecPlate.scale.set(rx * 0.96, ry * 0.96, 0.068);
+      pecPlate.position.set(px, py, 0.260);
+      pecPlate.castShadow = true;
+      f1TorsoArmorGrp.add(pecPlate);
+    });
+
+    // (c) Raised beveled golden ABDOMINAL CUIRASS PLATE (curved top arch matching canvas!)
+    const abShape = new THREE.Shape();
+    abShape.moveTo(uvToX(32), uvToY(228));
+    abShape.quadraticCurveTo(uvToX(256), uvToY(184), uvToX(480), uvToY(228));
+    abShape.lineTo(uvToX(486), uvToY(404));
+    abShape.lineTo(uvToX(26), uvToY(404));
+    abShape.closePath();
+
+    const abRim = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(abShape, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.018, bevelSegments: 2 }),
+      inkRimMat
+    );
+    abRim.position.z = 0.250;
+    f1TorsoArmorGrp.add(abRim);
+
+    const abPlate = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(abShape, { depth: 0.028, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.008, bevelSegments: 3 }),
+      pauldronGoldMain
+    );
+    abPlate.position.z = 0.258;
+    abPlate.castShadow = true;
+    f1TorsoArmorGrp.add(abPlate);
+
+    // Central raised vertical sternum/cuirass ridge + ink seam (u=256, v=152..392)
+    f1TorsoArmorGrp.add(
+      makeRail(256, 178, 256, 388, 0.016, 0.296, pauldronGoldRim),
+      makeRail(256, 178, 256, 388, 0.022, 0.289, inkRimMat)
+    );
+
+    // (d) Raised outer vertical side border ribs flanking the dark-navy rib cutouts (u=0..48, 464..512)
+    [-1, 1].forEach((sd) => {
+      const sideRib = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.37, 0.036), pauldronGoldRim);
+      sideRib.position.set(sd * 0.495, uvToY(290), 0.268);
+      this.addInkOutline(sideRib, 1.06);
+      f1TorsoArmorGrp.add(sideRib);
+    });
+
+    // (e) Raised Dark-Navy Braided Y-Clasp Bow, Knot Medallion & Hanging Cords sitting proud of armor!
+    const makeBezierCord = (u0, v0, uc, vc, u1, v1, z0, zc, z1, rad, mat) => {
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(uvToX(u0), uvToY(v0), z0),
+        new THREE.Vector3(uvToX(uc), uvToY(vc), zc),
+        new THREE.Vector3(uvToX(u1), uvToY(v1), z1)
+      );
+      return new THREE.Mesh(new THREE.TubeGeometry(curve, 14, rad, 8, false), mat);
+    };
+    f1TorsoArmorGrp.add(
+      makeBezierCord(142, 180, 212, 152, 256, 174, 0.328, 0.338, 0.328, 0.022, cordBlueMat),
+      makeBezierCord(370, 180, 300, 152, 256, 174, 0.328, 0.338, 0.328, 0.022, cordBlueMat),
+      makeBezierCord(246, 174, 224, 250, 210, 326, 0.326, 0.316, 0.312, 0.019, cordBlueMat),
+      makeBezierCord(266, 174, 288, 250, 302, 326, 0.326, 0.316, 0.312, 0.019, cordBlueMat)
+    );
+    const knotDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.060, 0.032, 16), darkNavyMat);
+    knotDisc.rotation.x = Math.PI / 2;
+    knotDisc.position.set(uvToX(256), uvToY(174), 0.328);
+    const knotRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.057, 0.011, 8, 20),
+      new THREE.MeshPhongMaterial({ color: 0x60a5fa, emissive: 0x1d4ed8, emissiveIntensity: 0.45, shininess: 90 })
+    );
+    knotRing.position.set(uvToX(256), uvToY(174), 0.338);
+    f1TorsoArmorGrp.add(knotDisc, knotRing);
+
+    // --- BACK EMBOSSED ARMOR (z = -0.26) ---
+    // Top dark-navy collar notch (u=145..367, v=0..74)
+    const backNeck = new THREE.Mesh(
+      new THREE.BoxGeometry(uvToX(367) - uvToX(145), uvToY(0) - uvToY(74), 0.022),
+      darkNavyMat
+    );
+    backNeck.position.set(0, (uvToY(0) + uvToY(74)) * 0.5, -0.262);
+    f1TorsoArmorGrp.add(backNeck);
+
+    // Helper for beveled twin/full golden back armor plates matching horizontal ink seams
+    const addBackPlate = (uMin, uMax, vTop, vBot, protrude, mat) => {
+      const w = uvToX(uMax) - uvToX(uMin);
+      const h = uvToY(vTop) - uvToY(vBot);
+      const cx = (uvToX(uMin) + uvToX(uMax)) * 0.5;
+      const cy = (uvToY(vTop) + uvToY(vBot)) * 0.5;
+
+      const s = new THREE.Shape();
+      s.moveTo(-w * 0.5, -h * 0.5);
+      s.lineTo(w * 0.5, -h * 0.5);
+      s.lineTo(w * 0.5, h * 0.5);
+      s.lineTo(-w * 0.5, h * 0.5);
+      s.closePath();
+
+      const rim = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(s, { depth: protrude * 0.65, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.014, bevelSegments: 2 }),
+        inkRimMat
+      );
+      rim.position.set(cx, cy, -0.252 - protrude * 0.65);
+      f1TorsoArmorGrp.add(rim);
+
+      const plate = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(s, { depth: protrude, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.006, bevelSegments: 3 }),
+        mat
+      );
+      plate.position.set(cx, cy, -0.258 - protrude);
+      plate.castShadow = true;
+      f1TorsoArmorGrp.add(plate);
+    };
+
+    // Row 1 (v=12..180): Upper sculpted left/right scapula shoulder plates flanking neck notch
+    addBackPlate(22, 244, 16, 178, 0.036, pauldronGoldMain);
+    addBackPlate(268, 490, 16, 178, 0.036, pauldronGoldMain);
+    // Row 2 (v=192..314): Upper-mid thoracic twin plates
+    addBackPlate(22, 244, 192, 314, 0.030, pauldronGoldMain);
+    addBackPlate(268, 490, 192, 314, 0.030, pauldronGoldMain);
+    // Row 3 (v=326..408): Lower lumbar twin plates (stopping cleanly above waist belt!)
+    addBackPlate(26, 244, 326, 408, 0.022, pauldronGoldRim);
+    addBackPlate(268, 486, 326, 408, 0.022, pauldronGoldRim);
+
+    // Central raised golden spine ridge running down the back (u=256, v=74..410)
+    const spineRidge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.056, uvToY(74) - uvToY(408), 0.044),
+      pauldronGoldRim
+    );
+    spineRidge.position.set(0, (uvToY(74) + uvToY(408)) * 0.5, -0.296);
+    this.addInkOutline(spineRidge, 1.07);
+    f1TorsoArmorGrp.add(spineRidge);
+
+    torso.add(f1TorsoArmorGrp);
+    extra.gilForm1TorsoArmor = f1TorsoArmorGrp;
+
     // 4. Flush R6 Arms + Form 1 SCULPTED SWEEPING LEAF PAULDRONS + Form 2 Coiled Silver Chains & Ea!
     extra.gilForm1Pauldrons = [];
     [lArm, rArm].forEach((arm, idx) => {
@@ -3065,39 +3257,39 @@ class CharacterModelFactory {
       const paulGrp = new THREE.Group();
       const sideDir = idx === 0 ? -1 : 1; // -X outer on lArm, +X outer on rArm
 
-      // Layer 1: Main plump gleaming sculpted shoulder dome (40% shorter & softer!)
+      // Layer 1: Main sweeping sharp sculpted shoulder shell
       const mainShell = new THREE.Mesh(
-        createPauldronLeafGeo(sideDir, 0.41, 0.31, 0.40, 0.11),
+        createPauldronLeafGeo(sideDir, 0.40, 0.46, 0.38, 0.22),
         pauldronGoldMain
       );
-      mainShell.position.set(sideDir * 0.03, 0.06, 0.01);
+      mainShell.position.set(sideDir * 0.03, 0.19, 0.01);
       mainShell.castShadow = true;
       paulGrp.add(mainShell);
 
       // Layer 2: Outer layered sculpted golden crescent bevel
       const outerCrescent = new THREE.Mesh(
-        createPauldronLeafGeo(sideDir, 0.43, 0.33, 0.35, 0.14),
+        createPauldronLeafGeo(sideDir, 0.42, 0.49, 0.33, 0.26),
         pauldronGoldRim
       );
-      outerCrescent.position.set(sideDir * 0.08, 0.07, -0.02);
+      outerCrescent.position.set(sideDir * 0.08, 0.20, -0.02);
       paulGrp.add(outerCrescent);
 
-      // Layer 3: Compact inner upright curved golden shoulder flap near collar
+      // Layer 3: Sharp inner upright curved golden shoulder flap near collar
       const innerFlap = new THREE.Mesh(
-        createPauldronLeafGeo(-sideDir, 0.17, 0.21, 0.33, 0.02),
+        createPauldronLeafGeo(-sideDir, 0.16, 0.32, 0.31, 0.035),
         pauldronGoldRim
       );
-      innerFlap.position.set(-sideDir * 0.24, 0.10, 0.0);
+      innerFlap.position.set(-sideDir * 0.24, 0.17, 0.0);
       innerFlap.rotation.z = sideDir * 0.08;
       paulGrp.add(innerFlap);
 
-      // Layer 4: 2 Short Compact Forged Bright-Gold Wing-Spikes (40% shorter & less pointy!)
+      // Layer 4: 2 Forged Bright-Gold Wing-Spikes (longer, sleeker & sharper)
       [
-        [0.39, 0.01, -1.28, 0.21, 0.15],
-        [0.41, -0.13, -1.68, 0.20, 0.15]
+        [0.44, 0.03, -1.25, 0.38, 0.15],
+        [0.46, -0.15, -1.68, 0.36, 0.14]
       ].forEach(([ox, oy, ang, len, rad]) => {
         const fin = new THREE.Mesh(new THREE.ConeGeometry(rad, len, 4), pauldronGoldSpike);
-        fin.scale.set(1.0, 1.0, 0.40);
+        fin.scale.set(1.0, 1.0, 0.32);
         fin.position.set(sideDir * ox, oy, -0.02);
         fin.rotation.z = sideDir * ang;
         paulGrp.add(fin);
@@ -3543,6 +3735,7 @@ class CharacterModelFactory {
       // (Shared royal golden waist belt, center crest, rune tabard & flowing crimson skirt stay on BOTH forms!)
       if (ex.gilForm1Pauldrons) ex.gilForm1Pauldrons.forEach((p) => { p.visible = !awakened; });
       if (ex.gilForm1Collar) ex.gilForm1Collar.visible = !awakened;
+      if (ex.gilForm1TorsoArmor) ex.gilForm1TorsoArmor.visible = !awakened;
       if (ex.gilForm2Collar) ex.gilForm2Collar.visible = awakened;
       if (ex.gilForm2Chains) ex.gilForm2Chains.visible = awakened;
       if (ex.eaWeapon) ex.eaWeapon.visible = awakened;
