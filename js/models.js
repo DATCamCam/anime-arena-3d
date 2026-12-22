@@ -2993,7 +2993,7 @@ class CharacterModelFactory {
     torso.add(f1CollarGrp);
     extra.gilForm1Collar = f1CollarGrp;
 
-    // Helper: Vertex-sculpted sweeping almond/teardrop leaf shell (30% rounder & fuller crest, matching reference!)
+    // Helper: Vertex-sculpted plump golden shoulder dome (40% shorter & softer rounded crest!)
     const createPauldronLeafGeo = (sideDir, radX, radY, radZ, archOut) => {
       const geo = new THREE.SphereGeometry(1, 28, 22);
       const pos = geo.attributes.position;
@@ -3002,25 +3002,24 @@ class CharacterModelFactory {
         let vy = pos.getY(i);
         let vz = pos.getZ(i);
 
-        // 30% LESS POINTY: Smooth fuller rounded-petal top crest + plump golden shoulder dome!
+        // 40% LESS POINTY & SHORTER: Plump smooth rounded golden shoulder dome!
         let taper = 1.0;
         if (vy > 0) {
-          taper = Math.pow(Math.max(0.12, 1.0 - vy * 0.68), 0.46);
+          taper = Math.pow(Math.max(0.28, 1.0 - vy * 0.46), 0.36);
         } else {
-          taper = 1.0 - Math.pow(Math.abs(vy), 2.1) * 0.26;
+          taper = 1.0 - Math.pow(Math.abs(vy), 2.1) * 0.24;
         }
 
         let nx = vx * taper * radX;
         let ny = vy * radY;
         let nz = vz * taper * radZ;
 
-        // Gentle sweeping outward arch (less extreme, smooth royal silhouette)
         if (vy > -0.15) {
           const t = (vy + 0.15) / 1.15;
           nx += sideDir * Math.pow(t, 1.55) * archOut;
         }
         if (vz > 0 && vy > -0.4 && vy < 0.65) {
-          nz += Math.sin(((vy + 0.4) / 1.05) * Math.PI) * 0.055 * vz;
+          nz += Math.sin(((vy + 0.4) / 1.05) * Math.PI) * 0.05 * vz;
         }
         pos.setXYZ(i, nx, ny, nz);
       }
@@ -3066,39 +3065,39 @@ class CharacterModelFactory {
       const paulGrp = new THREE.Group();
       const sideDir = idx === 0 ? -1 : 1; // -X outer on lArm, +X outer on rArm
 
-      // Layer 1: Main plump gleaming sculpted teardrop-petal shell (30% rounder crest!)
+      // Layer 1: Main plump gleaming sculpted shoulder dome (40% shorter & softer!)
       const mainShell = new THREE.Mesh(
-        createPauldronLeafGeo(sideDir, 0.42, 0.47, 0.41, 0.21),
+        createPauldronLeafGeo(sideDir, 0.41, 0.31, 0.40, 0.11),
         pauldronGoldMain
       );
-      mainShell.position.set(sideDir * 0.04, 0.13, 0.01);
+      mainShell.position.set(sideDir * 0.03, 0.06, 0.01);
       mainShell.castShadow = true;
       paulGrp.add(mainShell);
 
-      // Layer 2: Outer layered sculpted golden crescent bevel wrapping behind the outer sweep!
+      // Layer 2: Outer layered sculpted golden crescent bevel
       const outerCrescent = new THREE.Mesh(
-        createPauldronLeafGeo(sideDir, 0.44, 0.49, 0.36, 0.25),
+        createPauldronLeafGeo(sideDir, 0.43, 0.33, 0.35, 0.14),
         pauldronGoldRim
       );
-      outerCrescent.position.set(sideDir * 0.10, 0.14, -0.02);
+      outerCrescent.position.set(sideDir * 0.08, 0.07, -0.02);
       paulGrp.add(outerCrescent);
 
-      // Layer 3: Inner upright curved golden shoulder flap rising neatly beside Gilgamesh's jaw/neck!
+      // Layer 3: Compact inner upright curved golden shoulder flap near collar
       const innerFlap = new THREE.Mesh(
-        createPauldronLeafGeo(-sideDir, 0.18, 0.31, 0.34, 0.03),
+        createPauldronLeafGeo(-sideDir, 0.17, 0.21, 0.33, 0.02),
         pauldronGoldRim
       );
-      innerFlap.position.set(-sideDir * 0.25, 0.17, 0.0);
-      innerFlap.rotation.z = sideDir * 0.10;
+      innerFlap.position.set(-sideDir * 0.24, 0.10, 0.0);
+      innerFlap.rotation.z = sideDir * 0.08;
       paulGrp.add(innerFlap);
 
-      // Layer 4: 2 Clean Forged Bright-Gold Wing-Spikes (30% less needle-pointy, broader stout silhouette!)
+      // Layer 4: 2 Short Compact Forged Bright-Gold Wing-Spikes (40% shorter & less pointy!)
       [
-        [0.42, 0.02, -1.28, 0.34, 0.18],
-        [0.44, -0.15, -1.68, 0.33, 0.18]
+        [0.39, 0.01, -1.28, 0.21, 0.15],
+        [0.41, -0.13, -1.68, 0.20, 0.15]
       ].forEach(([ox, oy, ang, len, rad]) => {
         const fin = new THREE.Mesh(new THREE.ConeGeometry(rad, len, 4), pauldronGoldSpike);
-        fin.scale.set(1.0, 1.0, 0.36);
+        fin.scale.set(1.0, 1.0, 0.40);
         fin.position.set(sideDir * ox, oy, -0.02);
         fin.rotation.z = sideDir * ang;
         paulGrp.add(fin);
@@ -3258,15 +3257,7 @@ class CharacterModelFactory {
     torso.add(f2Collar);
     extra.gilForm2Collar = f2Collar;
 
-    // 8. 7 Hovering Golden GATE OF BABYLON Portals behind shoulders!
-    const portalMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
-    for (let p = 0; p < 7; p++) {
-      const ang = (p - 3) * 0.42;
-      const portal = new THREE.Mesh(new THREE.RingGeometry(0.20, 0.32, 18), portalMat);
-      portal.position.set(Math.sin(ang) * 1.55, 1.28 + Math.cos(ang) * 0.62, -0.78);
-      torso.add(portal);
-      extra.babylonPortals.push(portal);
-    }
+    // Back kept 100% clean (no permanent floating rings behind Gilgamesh — portals open dynamically on attack!)
 
     // Golden-Crimson Flame Aura Planes (Awakening Form 2!)
     const auraGrp = new THREE.Group();

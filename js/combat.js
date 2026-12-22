@@ -2261,35 +2261,94 @@ class CombatEngine {
     attacker.animTimer = 1.65;
     attacker.invulnerable = Math.max(attacker.invulnerable, 1.45);
 
-    // Build gleaming Golden-Blue Vimana Sky Throne beneath Gilgamesh!
+    // Build majestic LONG-WINGED Golden-Blue Celestial Bird Vimana Sky Throne beneath Gilgamesh!
     const vimana = new THREE.Group();
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xc98a00, emissiveIntensity: 0.65 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xc98a00, emissiveIntensity: 0.65, metalness: 0.38, roughness: 0.22 });
+    const brightGoldMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
     const blueMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, 5.2), goldMat);
-    const prow = new THREE.Mesh(new THREE.ConeGeometry(1.65, 2.8, 4), goldMat);
+
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.55, 5.6), goldMat);
+    const prow = new THREE.Mesh(new THREE.ConeGeometry(1.55, 3.4, 4), goldMat);
     prow.rotation.x = Math.PI / 2;
-    prow.position.z = 3.8;
-    const wingL = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.8), goldMat);
-    wingL.position.set(-2.5, 0.1, -0.4);
-    const wingR = wingL.clone(); wingR.position.x = 2.5;
-    const engine = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 10), blueMat);
-    engine.position.set(0, 0, -2.8);
-    vimana.add(hull, prow, wingL, wingR, engine);
+    prow.position.z = 4.2;
+
+    // HUGE LONG SWEEPING GOLDEN BIRD WINGS (~16 units total wingspan!) with layered feathers & sapphire energy trim!
+    const buildLongWing = (side) => {
+      const wGrp = new THREE.Group();
+      wGrp.position.set(side * 1.35, 0.18, 0.2);
+
+      // Long primary swept-back golden wing spar
+      const mainSpar = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.22, 1.5), goldMat);
+      mainSpar.position.set(side * 3.3, 0.15, -0.55);
+      mainSpar.rotation.y = -side * 0.26;
+      wGrp.add(mainSpar);
+
+      // Glowing celestial cyan energy edge along the full wing length
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.12, 0.26), blueMat);
+      trim.position.set(side * 3.4, 0.22, 0.16);
+      trim.rotation.y = -side * 0.26;
+      wGrp.add(trim);
+
+      // 5 Long layered sweeping golden flight feather-blades fanning far outward!
+      const feathers = [
+        [2.2, -1.1, 3.6, 0.62, -0.22],
+        [3.5, -1.35, 4.6, 0.58, -0.26],
+        [4.8, -1.55, 5.5, 0.52, -0.30],
+        [6.1, -1.75, 6.2, 0.44, -0.34],
+        [7.2, -1.95, 5.4, 0.34, -0.38]
+      ];
+      feathers.forEach(([fx, fz, flen, fw, sweep], fi) => {
+        const fMesh = new THREE.Mesh(
+          new THREE.ConeGeometry(fw, flen, 4),
+          fi >= 3 ? brightGoldMat : goldMat
+        );
+        fMesh.scale.set(1.0, 1.0, 0.24);
+        fMesh.position.set(side * fx, 0.12 + fi * 0.06, fz);
+        fMesh.rotation.z = -side * (Math.PI / 2 - 0.12);
+        fMesh.rotation.y = side * sweep;
+        wGrp.add(fMesh);
+      });
+      return wGrp;
+    };
+
+    const wingL = buildLongWing(-1);
+    const wingR = buildLongWing(1);
+
+    // Sweeping golden bird tail feathers fan behind engine!
+    const tailGrp = new THREE.Group();
+    [-0.32, 0, 0.32].forEach((ang, ti) => {
+      const tf = new THREE.Mesh(new THREE.ConeGeometry(0.55, ti === 1 ? 3.8 : 3.1, 4), goldMat);
+      tf.scale.set(1.0, 1.0, 0.25);
+      tf.rotation.x = -Math.PI / 2;
+      tf.rotation.z = ang;
+      tf.position.set(Math.sin(ang) * 1.4, 0.1, -3.9);
+      tailGrp.add(tf);
+    });
+
+    const engine = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 10), blueMat);
+    engine.position.set(0, 0, -2.9);
+    vimana.add(hull, prow, wingL, wingR, tailGrp, engine);
     this.scene.add(vimana);
 
     attacker.pos.y = 6.0;
     let bombTick = 0;
+    let flapTime = 0;
 
     this.effects.push({
       mesh: vimana,
       life: 1.55,
       maxLife: 1.55,
       update: (e, dt) => {
+        flapTime += dt;
         attacker.pos.y = 6.0;
         attacker.vel.y = 0;
         attacker.pos.addScaledVector(fwd, 24 * dt);
         vimana.position.set(attacker.pos.x, attacker.pos.y - 0.55, attacker.pos.z);
         vimana.rotation.y = attacker.yaw;
+        // Majestic slow soaring bird-wing flap while gliding across the arena!
+        const flap = Math.sin(flapTime * 8.5) * 0.24;
+        wingL.rotation.z = -flap;
+        wingR.rotation.z = flap;
 
         bombTick += dt;
         if (bombTick >= 0.16) {
